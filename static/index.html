@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GWO vs PSO — Live Optimization Simulation</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --navy: #1b4f72;
+      --navy-light: #e8f1f8;
+      --orange: #d35400;
+      --orange-light: #fdf0e6;
+      --teal: #117864;
+      --text: #0f172a;
+      --muted: #475569;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 14px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border-bottom: 3px solid var(--orange);
+    }
+
+    .brand h1 {
+      font-size: 1.22rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .brand p {
+      font-size: 0.82rem;
+      color: #94a3b8;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+    }
+    .tab-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { background: rgba(255, 255, 255, 0.16); }
+    .tab-btn.active {
+      background: var(--orange);
+      border-color: var(--orange);
+      color: #ffffff;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 22px 32px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+
+    /* Controls Bar */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    .field label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+      letter-spacing: 0.4px;
+    }
+    .field select, .field input[type="number"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .playback-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button.btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button.btn:hover:not(:disabled) { background: #f8fafc; border-color: #94a3b8; }
+    button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.btn-primary {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+    button.btn-primary:hover:not(:disabled) { background: #153e5a; }
+    button.btn-accent {
+      background: var(--orange);
+      color: #ffffff;
+      border-color: var(--orange);
+    }
+    button.btn-accent:hover:not(:disabled) { background: #b84700; }
+
+    .scrubber-wrap {
+      flex: 1;
+      min-width: 240px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .scrubber-wrap input[type="range"] {
+      flex: 1;
+      accent-color: var(--navy);
+      cursor: pointer;
+    }
+    .iter-badge {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 0.88rem;
+      background: #f1f5f9;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      min-width: 112px;
+      text-align: center;
+    }
+
+    .toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .toggles label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    /* Telemetry Strip */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 15px;
+      box-shadow: var(--shadow);
+      border-left: 5px solid var(--navy);
+    }
+    .metric-card.pso { border-left-color: var(--orange); }
+    .metric-card.info { border-left-color: var(--teal); }
+    .metric-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.4px;
+    }
+    .metric-value {
+      font-size: 1.28rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin: 2px 0;
+    }
+    .metric-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Dual Simulation Canvases */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 960px) {
+      .sim-grid { grid-template-columns: 1fr; }
+    }
+
+    .canvas-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .canvas-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .canvas-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .legend-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 490px;
+      margin: 0 auto;
+    }
+    canvas.sim-canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: block;
+      background: #0f172a;
+    }
+
+    .conv-wrap {
+      width: 100%;
+      height: 290px;
+      position: relative;
+    }
+    canvas#convCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Results Tab */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: center;
+      white-space: nowrap;
+    }
+    th {
+      background: var(--navy);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    td:first-child, th:first-child { text-align: left; font-weight: 700; }
+    tr:nth-child(even) td { background: #f8fafc; }
+
+    .plots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(430px, 1fr));
+      gap: 16px;
+    }
+    .plot-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 12px;
+    }
+    .plot-card img {
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+      display: block;
+    }
+    .plot-card p {
+      margin-top: 8px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .pill-gwo { background: var(--navy-light); color: var(--navy); }
+    .pill-pso { background: var(--orange-light); color: var(--orange); }
+    .pill-tie { background: #e2e8f0; color: #334155; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>GWO vs PSO — Live Optimization Simulation</h1>
+      <p>Interactive Python + NumPy Simulation Engine &amp; 30D Benchmark Explorer</p>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="live">Live 2D Simulation</button>
+      <button class="tab-btn" data-tab="results">30D Benchmark Results &amp; Charts</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- TAB 1: LIVE SIMULATION -->
+    <section id="tab-live" class="tab-panel active">
+      <div class="card">
+        <div class="controls-grid">
+          <div class="field">
+            <label for="funcSelect">Benchmark Function</label>
+            <select id="funcSelect">
+              <option value="Rastrigin" selected>Rastrigin (Multimodal)</option>
+              <option value="Sphere">Sphere (Unimodal)</option>
+              <option value="Rosenbrock">Rosenbrock (Curved Valley)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="popInput">Population Size (N)</label>
+            <input id="popInput" type="number" min="4" max="80" value="30" />
+          </div>
+          <div class="field">
+            <label for="iterInput">Max Iterations (T)</label>
+            <input id="iterInput" type="number" min="20" max="500" value="150" />
+          </div>
+          <div class="field">
+            <label for="dimInput">Problem Dim (X₁,X₂ shown)</label>
+            <select id="dimInput">
+              <option value="2" selected>2D (Exact Landscape)</option>
+              <option value="10">10D (Projected X₁–X₂)</option>
+              <option value="30">30D (Projected X₁–X₂)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="seedInput">Random Seed</label>
+            <input id="seedInput" type="number" min="0" max="99999" value="42" />
+          </div>
+          <div class="field">
+            <button id="runSimBtn" class="btn btn-accent" style="width: 100%; padding: 9px 14px;">
+              Run New Simulation
+            </button>
+          </div>
+        </div>
+
+        <div class="playback-row">
+          <div class="btn-group">
+            <button id="playPauseBtn" class="btn btn-primary">Pause</button>
+            <button id="stepBackBtn" class="btn">-1 Step</button>
+            <button id="stepFwdBtn" class="btn">+1 Step</button>
+            <button id="resetBtn" class="btn">Reset (t=0)</button>
+            <select id="speedSelect" class="btn" style="padding: 7px 10px;">
+              <option value="220">0.5x Speed</option>
+              <option value="100" selected>1x Speed</option>
+              <option value="45">2x Speed</option>
+              <option value="16">4x Speed</option>
+            </select>
+          </div>
+
+          <div class="scrubber-wrap">
+            <span class="iter-badge" id="iterBadge">Iter: 0 / 150</span>
+            <input id="iterSlider" type="range" min="0" max="150" value="0" />
+          </div>
+
+          <div class="toggles">
+            <label><input type="checkbox" id="showTrails" checked /> Motion Trails</label>
+            <label><input type="checkbox" id="showVectors" checked /> Guidance / Velocity Vectors</label>
+            <label><input type="checkbox" id="sharedInit" checked /> Shared Init Population</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Telemetry Cards -->
+      <div class="telemetry-grid">
+        <div class="metric-card">
+          <div class="metric-label">GWO Best Fitness (Alpha Wolf)</div>
+          <div class="metric-value" id="gwoFitVal" style="color: var(--navy);">—</div>
+          <div class="metric-sub" id="gwoSubVal">a = 2.000 | α = (—, —)</div>
+        </div>
+        <div class="metric-card pso">
+          <div class="metric-label">PSO Best Fitness (Gbest)</div>
+          <div class="metric-value" id="psoFitVal" style="color: var(--orange);">—</div>
+          <div class="metric-sub" id="psoSubVal">w = 0.900 | gbest = (—, —)</div>
+        </div>
+        <div class="metric-card info">
+          <div class="metric-label">Current Race Leader &amp; Landscape</div>
+          <div class="metric-value" id="leaderVal">—</div>
+          <div class="metric-sub" id="landscapeSub">Bounds: — | Optimum: —</div>
+        </div>
+        <div class="metric-card info">
+          <div class="metric-label">Python Backend Compute Time</div>
+          <div class="metric-value" id="timeVal">—</div>
+          <div class="metric-sub" id="timeSub">GWO vs PSO wall-clock execution</div>
+        </div>
+      </div>
+
+      <!-- Side-by-Side 2D Contour Canvases -->
+      <div class="sim-grid">
+        <div class="canvas-card">
+          <div class="canvas-header">
+            <div class="canvas-title">
+              <span class="dot" style="background: var(--navy);"></span>
+              Grey Wolf Optimizer (GWO)
+            </div>
+            <div class="legend-inline">
+              <span>★ Alpha (α)</span>
+              <span>▲ Beta (β)</span>
+              <span>◆ Delta (δ)</span>
+              <span>● Omega (ω)</span>
+              <span>✚ Global Opt</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="gwoCanvas" class="sim-canvas" width="520" height="520"></canvas>
+          </div>
+        </div>
+
+        <div class="canvas-card">
+          <div class="canvas-header">
+            <div class="canvas-title">
+              <span class="dot" style="background: var(--orange);"></span>
+              Particle Swarm Optimization (PSO)
+            </div>
+            <div class="legend-inline">
+              <span>★ Global Best</span>
+              <span>● Particle + Velocity →</span>
+              <span>× Pbest</span>
+              <span>✚ Global Opt</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="psoCanvas" class="sim-canvas" width="520" height="520"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Synchronized Live Convergence Curve -->
+      <div class="card">
+        <div class="canvas-header" style="margin-bottom: 10px;">
+          <div class="canvas-title">Live Convergence Curve (Best Fitness vs Iteration, Log Scale)</div>
+          <div class="legend-inline">
+            <span style="color: var(--navy);">━━ GWO (Alpha Fitness)</span>
+            <span style="color: var(--orange);">╍╍ PSO (Gbest Fitness)</span>
+          </div>
+        </div>
+        <div class="conv-wrap">
+          <canvas id="convCanvas" width="1200" height="290"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 30D BENCHMARK RESULTS & PLOTS -->
+    <section id="tab-results" class="tab-panel">
+      <div class="card" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
+        <div>
+          <h2 style="font-size: 1.08rem; color: var(--navy);">30-Dimensional Benchmark Results (30 Paired Runs, 500 Iterations)</h2>
+          <p style="font-size: 0.84rem; color: var(--muted);">
+            Loaded directly from <code>results/summary_comparison.csv</code> and <code>results/plots/</code>.
+          </p>
+        </div>
+        <button id="rerun30dBtn" class="btn btn-primary">Re-Run Full 30D Experiment (~70s)</button>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table id="summaryTable">
+            <thead>
+              <tr>
+                <th>Function</th>
+                <th>Algorithm</th>
+                <th>Best Fitness</th>
+                <th>Average Fitness</th>
+                <th>Worst Fitness</th>
+                <th>Std Dev</th>
+                <th>Mean Time (s)</th>
+                <th>Iter (99% Red.)</th>
+                <th>Success (&le; 1e-2)</th>
+                <th>Wilcoxon p-value</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="plots-grid" id="plotsGrid"></div>
+    </section>
+  </div>
+
+  <script>
+    const state = {
+      simData: null,
+      contourBitmap: null,
+      frameIdx: 0,
+      playing: true,
+      timerId: null,
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    // Tab switching
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        el(`tab-${btn.dataset.tab}`).classList.add("active");
+        if (btn.dataset.tab === "results") loadSavedResults();
+        if (btn.dataset.tab === "live" && state.simData) renderFrame();
+      });
+    });
+
+    // Viridis-inspired perceptual colormap for normalized [0, 1] log-fitness
+    function heatColor(t) {
+      const stops = [
+        [15, 23, 42],    // deep valley optimum
+        [27, 79, 114],   // navy
+        [17, 120, 100],  // teal
+        [212, 172, 13],  // warm gold
+        [211, 84, 0],    // high ridge burnt orange
+      ];
+      const scaled = Math.max(0, Math.min(1, t)) * (stops.length - 1);
+      const idx = Math.min(stops.length - 2, Math.floor(scaled));
+      const frac = scaled - idx;
+      const c0 = stops[idx];
+      const c1 = stops[idx + 1];
+      return [
+        Math.round(c0[0] + (c1[0] - c0[0]) * frac),
+        Math.round(c0[1] + (c1[1] - c0[1]) * frac),
+        Math.round(c0[2] + (c1[2] - c0[2]) * frac),
+      ];
+    }
+
+    function buildContourBitmap(contour) {
+      const n = contour.grid_n;
+      const off = document.createElement("canvas");
+      off.width = n;
+      off.height = n;
+      const ctx = off.getContext("2d");
+      const img = ctx.createImageData(n, n);
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          // Canvas y=0 is top (+upper_bound), so flip row index
+          const val = contour.values[n - 1 - r][c];
+          const [R, G, B] = heatColor(val);
+          const p = (r * n + c) * 4;
+          img.data[p] = R;
+          img.data[p + 1] = G;
+          img.data[p + 2] = B;
+          img.data[p + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      return off;
+    }
+
+    function toCanvasXY(pt, lb, ub, size) {
+      const pad = 22;
+      const span = size - 2 * pad;
+      const x = pad + ((pt[0] - lb) / (ub - lb)) * span;
+      const y = size - pad - ((pt[1] - lb) / (ub - lb)) * span;
+      return [x, y];
+    }
+
+    function drawOptimumTarget(ctx, opt, lb, ub, size) {
+      const [ox, oy] = toCanvasXY(opt, lb, ub, size);
+      ctx.save();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ox - 9, oy);
+      ctx.lineTo(ox + 9, oy);
+      ctx.moveTo(ox, oy - 9);
+      ctx.lineTo(ox, oy + 9);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(ox, oy, 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawStar(ctx, cx, cy, outerR, innerR, fill, stroke) {
+      ctx.save();
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const ang = (Math.PI / 5) * i - Math.PI / 2;
+        const x = cx + Math.cos(ang) * r;
+        const y = cy + Math.sin(ang) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawGWO(canvas, data, t) {
+      const ctx = canvas.getContext("2d");
+      const size = canvas.width;
+      const { lower_bound: lb, upper_bound: ub, optimum_2d: opt } = data.benchmark;
+      const frame = data.gwo.frames[t];
+      const showTrails = el("showTrails").checked;
+      const showVectors = el("showVectors").checked;
+
+      ctx.clearRect(0, 0, size, size);
+      if (state.contourBitmap) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(state.contourBitmap, 0, 0, size, size);
+      }
+
+      drawOptimumTarget(ctx, opt, lb, ub, size);
+
+      // Motion trails for wolves (last 10 iterations)
+      if (showTrails && t > 0) {
+        const startT = Math.max(0, t - 10);
+        const popN = frame.positions.length;
+        for (let i = 0; i < popN; i++) {
+          ctx.beginPath();
+          for (let k = startT; k <= t; k++) {
+            const [px, py] = toCanvasXY(data.gwo.frames[k].positions[i], lb, ub, size);
+            if (k === startT) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = "rgba(186, 230, 253, 0.35)";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+      }
+
+      const [ax, ay] = toCanvasXY(frame.alpha, lb, ub, size);
+      const [bx, by] = toCanvasXY(frame.beta, lb, ub, size);
+      const [dx, dy] = toCanvasXY(frame.delta, lb, ub, size);
+
+      // Encircling guidance lines from Alpha to pack wolves
+      if (showVectors) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.22)";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        for (const pos of frame.positions) {
+          const [wx, wy] = toCanvasXY(pos, lb, ub, size);
+          ctx.beginPath();
+          ctx.moveTo(wx, wy);
+          ctx.lineTo(ax, ay);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Omega wolves
+      for (const pos of frame.positions) {
+        const [wx, wy] = toCanvasXY(pos, lb, ub, size);
+        ctx.beginPath();
+        ctx.arc(wx, wy, 4.3, 0, Math.PI * 2);
+        ctx.fillStyle = "#60a5fa";
+        ctx.fill();
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+
+      // Delta (diamond)
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(dx, dy - 7);
+      ctx.lineTo(dx + 7, dy);
+      ctx.lineTo(dx, dy + 7);
+      ctx.lineTo(dx - 7, dy);
+      ctx.closePath();
+      ctx.fillStyle = "#2dd4bf";
+      ctx.fill();
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+
+      // Beta (triangle)
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(bx, by - 8);
+      ctx.lineTo(bx + 7, by + 6);
+      ctx.lineTo(bx - 7, by + 6);
+      ctx.closePath();
+      ctx.fillStyle = "#38bdf8";
+      ctx.fill();
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+
+      // Alpha (gold star)
+      drawStar(ctx, ax, ay, 10, 4.5, "#facc15", "#0f172a");
+    }
+
+    function drawPSO(canvas, data, t) {
+      const ctx = canvas.getContext("2d");
+      const size = canvas.width;
+      const { lower_bound: lb, upper_bound: ub, optimum_2d: opt } = data.benchmark;
+      const frame = data.pso.frames[t];
+      const showTrails = el("showTrails").checked;
+      const showVectors = el("showVectors").checked;
+
+      ctx.clearRect(0, 0, size, size);
+      if (state.contourBitmap) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(state.contourBitmap, 0, 0, size, size);
+      }
+
+      drawOptimumTarget(ctx, opt, lb, ub, size);
+
+      // Motion trails
+      if (showTrails && t > 0) {
+        const startT = Math.max(0, t - 10);
+        const popN = frame.positions.length;
+        for (let i = 0; i < popN; i++) {
+          ctx.beginPath();
+          for (let k = startT; k <= t; k++) {
+            const [px, py] = toCanvasXY(data.pso.frames[k].positions[i], lb, ub, size);
+            if (k === startT) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = "rgba(253, 186, 116, 0.35)";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+      }
+
+      // Personal best markers (subtle x)
+      for (const pb of frame.pbest) {
+        const [px, py] = toCanvasXY(pb, lb, ub, size);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(px - 3, py - 3);
+        ctx.lineTo(px + 3, py + 3);
+        ctx.moveTo(px + 3, py - 3);
+        ctx.lineTo(px - 3, py + 3);
+        ctx.stroke();
+      }
+
+      // Particles and velocity arrows
+      const range = ub - lb;
+      for (let i = 0; i < frame.positions.length; i++) {
+        const [px, py] = toCanvasXY(frame.positions[i], lb, ub, size);
+        if (showVectors) {
+          const vx = (frame.velocities[i][0] / range) * size * 1.4;
+          const vy = -(frame.velocities[i][1] / range) * size * 1.4;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px + vx, py + vy);
+          ctx.strokeStyle = "rgba(255, 237, 213, 0.85)";
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#fb923c";
+        ctx.fill();
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+
+      const [gx, gy] = toCanvasXY(frame.gbest, lb, ub, size);
+      drawStar(ctx, gx, gy, 10, 4.5, "#facc15", "#0f172a");
+    }
+
+    function drawConvergenceChart(data, currentT) {
+      const canvas = el("convCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width;
+      const H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const padL = 74, padR = 24, padT = 18, padB = 36;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const maxT = data.gwo.frames.length - 1;
+
+      const eps = 1e-16;
+      const allVals = [
+        ...data.gwo.frames.map((f) => Math.max(f.best_fitness, eps)),
+        ...data.pso.frames.map((f) => Math.max(f.best_fitness, eps)),
+      ];
+      const minLog = Math.floor(Math.log10(Math.min(...allVals)));
+      const maxLog = Math.ceil(Math.log10(Math.max(...allVals)));
+      const logSpan = Math.max(1, maxLog - minLog);
+
+      const xPos = (t) => padL + (t / Math.max(1, maxT)) * plotW;
+      const yPos = (v) => {
+        const lv = Math.log10(Math.max(v, eps));
+        return padT + ((maxLog - lv) / logSpan) * plotH;
+      };
+
+      // Grid lines
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1;
+      ctx.fillStyle = "#475569";
+      ctx.font = "12px Segoe UI, sans-serif";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+
+      const tickStep = Math.max(1, Math.ceil(logSpan / 6));
+      for (let e = minLog; e <= maxLog; e += tickStep) {
+        const y = padT + ((maxLog - e) / logSpan) * plotH;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(W - padR, y);
+        ctx.stroke();
+        ctx.fillText(`1e${e}`, padL - 8, y);
+      }
+
+      // X axis ticks
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const xTicks = 6;
+      for (let k = 0; k <= xTicks; k++) {
+        const iter = Math.round((k / xTicks) * maxT);
+        const x = xPos(iter);
+        ctx.beginPath();
+        ctx.moveTo(x, padT);
+        ctx.lineTo(x, H - padB);
+        ctx.stroke();
+        ctx.fillText(`${iter}`, x, H - padB + 8);
+      }
+
+      // Axes border
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, H - padB);
+      ctx.lineTo(W - padR, H - padB);
+      ctx.stroke();
+
+      // Plot GWO up to currentT
+      ctx.save();
+      ctx.strokeStyle = "#1b4f72";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let t = 0; t <= currentT; t++) {
+        const x = xPos(t);
+        const y = yPos(data.gwo.frames[t].best_fitness);
+        if (t === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Plot PSO up to currentT
+      ctx.save();
+      ctx.strokeStyle = "#d35400";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 5]);
+      ctx.beginPath();
+      for (let t = 0; t <= currentT; t++) {
+        const x = xPos(t);
+        const y = yPos(data.pso.frames[t].best_fitness);
+        if (t === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Current marker line
+      const cx = xPos(currentT);
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.35)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(cx, padT);
+      ctx.lineTo(cx, H - padB);
+      ctx.stroke();
+    }
+
+    function updateTelemetry(data, t) {
+      const gf = data.gwo.frames[t];
+      const pf = data.pso.frames[t];
+      const maxT = data.gwo.frames.length - 1;
+
+      el("iterBadge").textContent = `Iter: ${t} / ${maxT}`;
+      el("iterSlider").value = t;
+
+      el("gwoFitVal").textContent = gf.best_fitness.toExponential(3);
+      el("gwoSubVal").textContent = `a = ${gf.a.toFixed(3)} | α = (${gf.alpha[0].toFixed(2)}, ${gf.alpha[1].toFixed(2)})`;
+
+      el("psoFitVal").textContent = pf.best_fitness.toExponential(3);
+      el("psoSubVal").textContent = `w = ${pf.w.toFixed(3)} | gbest = (${pf.gbest[0].toFixed(2)}, ${pf.gbest[1].toFixed(2)})`;
+
+      if (gf.best_fitness < pf.best_fitness) {
+        el("leaderVal").innerHTML = '<span class="status-pill pill-gwo">GWO Leading</span>';
+      } else if (pf.best_fitness < gf.best_fitness) {
+        el("leaderVal").innerHTML = '<span class="status-pill pill-pso">PSO Leading</span>';
+      } else {
+        el("leaderVal").innerHTML = '<span class="status-pill pill-tie">Tied</span>';
+      }
+
+      const b = data.benchmark;
+      el("landscapeSub").textContent = `${b.name} [${b.lower_bound}, ${b.upper_bound}] | Opt: (${b.optimum_2d.join(", ")})`;
+
+      el("timeVal").textContent = `${(data.gwo.execution_time * 1000).toFixed(1)}ms vs ${(data.pso.execution_time * 1000).toFixed(1)}ms`;
+      el("timeSub").textContent = `GWO vs PSO (${data.config.dim}D, ${maxT} iters)`;
+    }
+
+    function renderFrame() {
+      if (!state.simData) return;
+      drawGWO(el("gwoCanvas"), state.simData, state.frameIdx);
+      drawPSO(el("psoCanvas"), state.simData, state.frameIdx);
+      drawConvergenceChart(state.simData, state.frameIdx);
+      updateTelemetry(state.simData, state.frameIdx);
+    }
+
+    function stopPlayback() {
+      state.playing = false;
+      el("playPauseBtn").textContent = "Play";
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function startPlayback() {
+      if (!state.simData) return;
+      if (state.timerId) clearInterval(state.timerId);
+      const maxT = state.simData.gwo.frames.length - 1;
+      if (state.frameIdx >= maxT) state.frameIdx = 0;
+
+      state.playing = true;
+      el("playPauseBtn").textContent = "Pause";
+      const delay = Number(el("speedSelect").value);
+      state.timerId = setInterval(() => {
+        if (state.frameIdx < maxT) {
+          state.frameIdx += 1;
+          renderFrame();
+        } else {
+          stopPlayback();
+        }
+      }, delay);
+    }
+
+    async function runSimulation() {
+      stopPlayback();
+      const btn = el("runSimBtn");
+      btn.disabled = true;
+      btn.textContent = "Simulating...";
+
+      const payload = {
+        function: el("funcSelect").value,
+        pop_size: Number(el("popInput").value),
+        max_iter: Number(el("iterInput").value),
+        dim: Number(el("dimInput").value),
+        seed: Number(el("seedInput").value),
+        shared_init: el("sharedInit").checked,
+      };
+
+      try {
+        const resp = await fetch("/api/simulate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!resp.ok) throw new Error(await resp.text());
+        const data = await resp.json();
+        state.simData = data;
+        state.contourBitmap = buildContourBitmap(data.contour);
+        state.frameIdx = 0;
+        const maxT = data.gwo.frames.length - 1;
+        el("iterSlider").max = maxT;
+        renderFrame();
+        startPlayback();
+      } catch (err) {
+        alert("Simulation error: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run New Simulation";
+      }
+    }
+
+    // Event bindings
+    el("runSimBtn").addEventListener("click", runSimulation);
+    el("funcSelect").addEventListener("change", runSimulation);
+    el("playPauseBtn").addEventListener("click", () => {
+      if (state.playing) stopPlayback();
+      else startPlayback();
+    });
+    el("speedSelect").addEventListener("change", () => {
+      if (state.playing) startPlayback();
+    });
+    el("stepFwdBtn").addEventListener("click", () => {
+      stopPlayback();
+      if (!state.simData) return;
+      const maxT = state.simData.gwo.frames.length - 1;
+      if (state.frameIdx < maxT) {
+        state.frameIdx += 1;
+        renderFrame();
+      }
+    });
+    el("stepBackBtn").addEventListener("click", () => {
+      stopPlayback();
+      if (state.frameIdx > 0) {
+        state.frameIdx -= 1;
+        renderFrame();
+      }
+    });
+    el("resetBtn").addEventListener("click", () => {
+      stopPlayback();
+      state.frameIdx = 0;
+      renderFrame();
+    });
+    el("iterSlider").addEventListener("input", (e) => {
+      stopPlayback();
+      state.frameIdx = Number(e.target.value);
+      renderFrame();
+    });
+    el("showTrails").addEventListener("change", renderFrame);
+    el("showVectors").addEventListener("change", renderFrame);
+
+    // Tab 2: Saved 30D Results
+    async function loadSavedResults() {
+      const resp = await fetch("/api/results");
+      const data = await resp.json();
+      const tbody = el("summaryTable").querySelector("tbody");
+      tbody.innerHTML = "";
+      if (!data.available) {
+        tbody.innerHTML = '<tr><td colspan="10">No saved results yet. Click Re-Run Full 30D Experiment.</td></tr>';
+        return;
+      }
+
+      for (const r of data.summary) {
+        const tr = document.createElement("tr");
+        const pill = r.Algorithm === "GWO"
+          ? '<span class="status-pill pill-gwo">GWO</span>'
+          : '<span class="status-pill pill-pso">PSO</span>';
+        tr.innerHTML = `
+          <td>${r.Function}</td>
+          <td>${pill}</td>
+          <td>${Number(r.Best_Fitness).toExponential(3)}</td>
+          <td>${Number(r.Average_Fitness).toExponential(3)}</td>
+          <td>${Number(r.Worst_Fitness).toExponential(3)}</td>
+          <td>${Number(r.Std_Dev).toExponential(3)}</td>
+          <td>${Number(r.Mean_Exec_Time_s).toFixed(4)}</td>
+          <td>${Number(r.Mean_Iter_99pct_Reduction).toFixed(1)}</td>
+          <td>${Number(r.Success_Rate_1e_2_pct).toFixed(1)}%</td>
+          <td>${Number(r.Wilcoxon_p_value).toExponential(2)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+
+      const grid = el("plotsGrid");
+      grid.innerHTML = "";
+      const cacheBust = Date.now();
+      for (const p of data.plots) {
+        const div = document.createElement("div");
+        div.className = "plot-card";
+        div.innerHTML = `<img src="${p.url}?t=${cacheBust}" alt="${p.name}" /><p>${p.name.replace(/_/g, " ").replace(".png", "")}</p>`;
+        grid.appendChild(div);
+      }
+    }
+
+    el("rerun30dBtn").addEventListener("click", async () => {
+      const btn = el("rerun30dBtn");
+      btn.disabled = true;
+      btn.textContent = "Running 30D Simulations (180 runs)...";
+      try {
+        const resp = await fetch("/api/run-benchmark", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pop_size: 30, dim: 30, max_iter: 500, n_runs: 30, seed: 42 }),
+        });
+        if (!resp.ok) throw new Error(await resp.text());
+        await loadSavedResults();
+      } catch (err) {
+        alert("Failed to run 30D experiment: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Re-Run Full 30D Experiment (~70s)";
+      }
+    });
+
+    // Auto-start initial simulation on load
+    window.addEventListener("DOMContentLoaded", runSimulation);
+  </script>
+</body>
+</html>
